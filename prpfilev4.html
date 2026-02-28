@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Persona Generator Pro v4</title>
+    <style>
+        body { background-color: #1a1a1a; color: #e0e0e0; font-family: sans-serif; padding: 40px; display: flex; gap: 40px; }
+        .form-section { flex: 1; background: #2a2a2a; padding: 30px; border-radius: 8px; position: sticky; top: 40px; height: fit-content; }
+        .output-section { flex: 1; display: flex; flex-direction: column; }
+        h2 { border-bottom: 2px solid #ff0055; padding-bottom: 10px; font-weight: 300; margin-top: 0; }
+        label { display: block; margin-top: 15px; font-size: 0.8em; color: #aaa; }
+        input { width: 100%; padding: 10px; margin-top: 5px; background: #333; border: 1px solid #555; color: #fff; box-sizing: border-box; border-radius: 4px; }
+        input:focus { border-color: #ff0055; outline: none; }
+        button { margin-top: 25px; padding: 14px; border: none; background: #ff0055; color: white; font-weight: bold; cursor: pointer; width: 100%; border-radius: 4px; transition: 0.2s; }
+        button:hover { background: #cc0044; transform: translateY(-1px); }
+        button.alt-btn { background: transparent; border: 1px solid #ff0055; color: #ff0055; margin-top: 10px;}
+        button.alt-btn:hover { background: rgba(255,0,85,0.1); }
+        #result-text { background: #222; padding: 20px; border-left: 4px solid #ff0055; min-height: 100px; line-height: 1.6; white-space: pre-wrap; margin-bottom: 20px; font-size: 1.1em; }
+        #download-btn { background: #00e5ff; color: #000; display: none; margin-top: 10px; }
+        canvas { display: none; }
+        .save-status { font-size: 0.7em; color: #00e5ff; margin-top: 5px; text-align: right; height: 1em; }
+    </style>
+</head>
+<body>
+    <div class="form-section">
+        <h2>INPUT SETTINGS</h2>
+        <div class="save-status" id="saveStatus"></div>
+        <label>氏名 / ペルソナ名</label><input type="text" id="name" oninput="saveData()">
+        <label>主たる肩書き</label><input type="text" id="title" oninput="saveData()">
+        <label>活動拠点</label><input type="text" id="location" oninput="saveData()">
+        <label>業界経験年数</label><input type="number" id="experience" oninput="saveData()">
+        <label>コアスキル</label><input type="text" id="skill" oninput="saveData()">
+        <label>仕事の哲学 / PUNKな美学</label><input type="text" id="philosophy" oninput="saveData()">
+        <label>ソーシャルハック要素</label><input type="text" id="socialHack" oninput="saveData()">
+        
+        <button onclick="generate('business')">BUSINESS PITCH GENERATE</button>
+        <button class="alt-btn" onclick="generate('avantGarde')">PUNK PERSONA GENERATE</button>
+    </div>
+
+    <div class="output-section">
+        <h2>PREVIEW & DOWNLOAD</h2>
+        <div id="result-text">入力してボタンを押すと、ここにテキストが生成されます。</div>
+        <button id="download-btn" onclick="downloadImage()">DOWNLOAD AS PNG</button>
+        <div style="font-size: 0.8em; color: #666; margin-top: 10px;">※画像は自動で最適な長さに調整されます</div>
+    </div>
+    <canvas id="exportCanvas"></canvas>
+
+    <script>
+        let currentText = "";
+        const fields = ['name', 'title', 'location', 'experience', 'skill', 'philosophy', 'socialHack'];
+
+        // 起動時に保存データを読み込む
+        window.onload = () => {
+            fields.forEach(f => {
+                const saved = localStorage.getItem('persona_' + f);
+                if (saved) document.getElementById(f).value = saved;
+            });
+        };
+
+        // 入力のたびにLocalStorageへ保存
+        function saveData() {
+            fields.forEach(f => {
+                localStorage.setItem('persona_' + f, document.getElementById(f).value);
+            });
+            const status = document.getElementById('saveStatus');
+            status.innerText = "Draft Saved Automatically";
+            setTimeout(() => { status.innerText = ""; }, 2000);
+        }
+
+        function generate(type) {
+            const d = {};
+            fields.forEach(f => d[f] = document.getElementById(f).value);
+
+            if (type === 'business') {
+                currentText = `はじめまして、${d.location}を拠点に${d.title}を務めております、${d.name}と申します。\n\n業界における${d.experience}年以上のマネジメント経験に裏打ちされた客観的視座を持ち、主に「${d.skill}」を通じてクライアントの課題を解決へと導きます。\n\nビジネスにおいては「${d.philosophy}」を信条としており、初見では${d.socialHack}と驚かれることもありますが、この両極端な視点こそが私の提供する独自の価値です。`;
+            } else {
+                currentText = `【WARNING: PERSONA SWITCHED】\n\n私の名は${d.name}。${d.location}の退屈なビジネスシーンにノイズを走らせる${d.title}だ。\n\n${d.experience}年という無駄に長い業界歴は、単なるサバイバルの結果に過ぎない。私が真に提供できるのは、「${d.skill}」という名の劇薬である。\n\n「${d.philosophy}」というPUNKなアティチュードと、${d.socialHack}という矛盾した性質を武器に、既存の枠組みをハックする。共犯者になる覚悟があるなら、声をかけてくれ。`;
+            }
+
+            document.getElementById('result-text').innerText = currentText;
+            document.getElementById('download-btn').style.display = 'block';
+            draw();
+        }
+
+        function draw() {
+            const canvas = document.getElementById('exportCanvas');
+            const ctx = canvas.getContext('2d');
+            const width = 1200;
+            const padding = 100;
+            const maxWidth = width - (padding * 2);
+            const fontSize = 36;
+            const lineHeight = 55;
+
+            ctx.font = `${fontSize}px sans-serif`;
+            
+            let lines = [];
+            currentText.split('\n').forEach(p => {
+                let line = '';
+                p.split('').forEach(c => {
+                    if (ctx.measureText(line + c).width > maxWidth) {
+                        lines.push(line);
+                        line = c;
+                    } else { line += c; }
+                });
+                lines.push(line);
+            });
+
+            canvas.width = width;
+            canvas.height = Math.max(630, (lines.length * lineHeight) + 250);
+
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ff0055';
+            ctx.fillRect(40, 40, 10, canvas.height - 80);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = `${fontSize}px sans-serif`;
+            ctx.textBaseline = 'top';
+            lines.forEach((l, i) => ctx.fillText(l, padding, 80 + (i * lineHeight)));
+
+            ctx.fillStyle = '#555';
+            ctx.font = '20px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('v4 Professional Edition | Dynamic Scale Engine', canvas.width - 40, canvas.height - 40);
+        }
+
+        function downloadImage() {
+            const link = document.createElement('a');
+            link.download = 'persona_export_v4.png';
+            link.href = document.getElementById('exportCanvas').toDataURL('image/png');
+            link.click();
+        }
+    </script>
+</body>
+</html>
